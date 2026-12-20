@@ -1,0 +1,445 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>برنامج المخزن</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0e6a62">
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f2f5f4;--surface:#fff;--ink:#16262a;--muted:#5b6d71;--line:#d8e1e0;--accent:#0e6a62;--accent-ink:#fff;--bad-bg:#fbe2de;--bad:#9d2a1d;--ok-bg:#d9f0e2;--ok:#16643a;--tot:#fdefc4;--head:#e8efee}
+@media (prefers-color-scheme:dark){:root{--bg:#101a1c;--surface:#182427;--ink:#e6efee;--muted:#9bb0b3;--line:#2b3c3f;--accent:#3fb5a8;--accent-ink:#06201d;--bad-bg:#4a2723;--bad:#ffb4a8;--ok-bg:#1d4230;--ok:#a6e3bf;--tot:#4a4120;--head:#1f3033}}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font-family:Cairo,Tahoma,Arial,sans-serif;font-size:16px;line-height:1.5;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
+main{max-width:1100px;margin:0 auto;padding:16px}
+h1{font-size:1.6rem;margin:4px 0 14px}
+h2{font-size:1.1rem;margin:0 0 8px}
+.who{display:flex;gap:10px;align-items:center;justify-content:space-between;color:var(--muted);font-size:.95rem}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:14px}
+.stat{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:10px 14px}
+.stat b{display:block;font-size:1.5rem;line-height:1.3}
+.stat span{color:var(--muted);font-size:.9rem}
+.stat.warn b{color:var(--bad)}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px}
+.bar label{display:flex;gap:6px;align-items:center;color:var(--muted)}
+input,select,button{font:inherit;color:var(--ink)}
+input,select{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:6px 8px;min-width:0}
+input:focus-visible,select:focus-visible,button:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+button{cursor:pointer;border:1px solid var(--line);background:var(--surface);border-radius:8px;padding:6px 12px}
+button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);font-weight:600}
+button:disabled{opacity:.5}
+.add,.issue{display:flex;flex-wrap:wrap;gap:8px;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:10px;margin-bottom:14px}
+.add input{width:110px}.add .nm{flex:1;min-width:140px}
+.issue{display:block}.issue .f{display:flex;flex-wrap:wrap;gap:8px}
+.issue select{min-width:170px;max-width:100%}.issue input.r{flex:1;min-width:140px}.issue input[type=number]{width:100px}
+body:not(.adm) .adm-only{display:none}
+.wrap{overflow-x:auto;background:var(--surface);border:1px solid var(--line);border-radius:10px}
+table{border-collapse:collapse;width:100%;min-width:1080px}
+th{background:var(--head);font-weight:600;font-size:.9rem;padding:8px 6px;text-align:center;border-bottom:1px solid var(--line)}
+td{padding:5px 6px;text-align:center;border-bottom:1px solid var(--line)}
+td input{width:78px;text-align:center}td input.t{width:110px}td input.u{width:70px}
+.badge{display:inline-block;min-width:56px;padding:2px 10px;border-radius:6px;font-weight:600}
+.badge.bad{background:var(--bad-bg);color:var(--bad)}.badge.ok{background:var(--ok-bg);color:var(--ok)}
+.mv,.cnt{display:flex;gap:4px;justify-content:center;align-items:center}
+.mv input{width:60px}.cnt input{width:70px}.mv button{padding:4px 9px}
+.in{color:var(--ok)}.out{color:var(--bad)}
+.lc{font-size:.8rem;color:var(--muted);margin-top:4px}.lc button{padding:2px 8px;margin-inline-start:4px}
+.empty{padding:22px;color:var(--muted);text-align:center}
+.tot{background:var(--tot);font-weight:700}
+#toast{position:fixed;bottom:calc(14px + env(safe-area-inset-bottom,0px));left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:8px 16px;border-radius:10px;max-width:92%;z-index:5;text-align:center}
+#toast:empty{display:none}
+#order{display:none;margin:14px 0;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:12px}
+#order textarea{width:100%;height:150px;font:inherit;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:8px;direction:rtl}
+.center{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:16px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:20px;width:min(380px,100%);display:flex;flex-direction:column;gap:10px}
+.card h2{font-size:1.4rem;margin:0}.card p{margin:0;color:var(--muted)}
+.card input{width:100%;padding:9px 10px}
+.link{background:none;border:none;color:var(--accent);padding:0;text-decoration:underline}
+@media (max-width:600px){.stats{grid-template-columns:1fr}.stat{display:flex;justify-content:space-between;align-items:center}}
+</style>
+</head>
+<body>
+
+<div class="center" id="vSetup" hidden><div class="card">
+  <h2>الإعداد ناقص</h2>
+  <p>لسه ما اتحطتش بيانات الاتصال بـ Firebase في الملف. ارجع لخطوات الإعداد.</p>
+</div></div>
+
+<div class="center" id="vAuth" hidden><div class="card">
+  <h2 id="aTitle"></h2>
+  <p id="aMsg"></p>
+  <input id="aName" placeholder="اسمك" autocomplete="name">
+  <input id="aEmail" type="email" placeholder="الإيميل" autocomplete="username" dir="ltr">
+  <input id="aPass" type="password" placeholder="الباسورد" autocomplete="current-password" dir="ltr">
+  <button class="primary" id="aBtn">دخول</button>
+  <button class="link" id="aForgot" type="button">نسيت الباسورد؟</button>
+  <button id="aOut" type="button">تسجيل خروج</button>
+</div></div>
+
+<main id="vApp" hidden>
+<div class="who"><span id="whoName"></span><button id="outBtn">تسجيل خروج</button></div>
+<h1>برنامج المخزن</h1>
+<div class="stats">
+  <div class="stat"><b id="sCount">0</b><span>عدد الأصناف</span></div>
+  <div class="stat warn"><b id="sNeed">0</b><span>أصناف محتاجة طلب</span></div>
+  <div class="stat"><b id="sTotal">0</b><span>إجمالي قيمة المخزون</span></div>
+</div>
+
+<div class="add adm-only">
+  <input class="nm" id="aiName" placeholder="اسم الصنف">
+  <input id="aiUnit" list="units" placeholder="الوحدة">
+  <datalist id="units"><option value="كيلو"><option value="كرتونة"><option value="قطعة"><option value="علبة"><option value="لتر"></datalist>
+  <input id="aiCur" type="number" inputmode="decimal" min="0" placeholder="الرصيد">
+  <input id="aiMin" type="number" inputmode="decimal" min="0" placeholder="حد الطلب">
+  <input id="aiPrice" type="number" inputmode="decimal" min="0" placeholder="السعر">
+  <button class="primary" id="aiBtn">إضافة صنف</button>
+</div>
+
+<div class="issue">
+  <h2>صرف صنف</h2>
+  <div class="f">
+    <select id="iItem" aria-label="الصنف"></select>
+    <input id="iQty" type="number" inputmode="decimal" min="0" placeholder="الكمية">
+    <input id="iDate" type="date" aria-label="تاريخ الصرف">
+    <input class="r" id="iTo" placeholder="اسم المستلم">
+    <button class="primary" id="iBtn">تسجيل الصرف</button>
+  </div>
+</div>
+
+<div class="bar">
+  <input id="q" type="search" placeholder="ابحث عن صنف" aria-label="بحث">
+  <label><input type="checkbox" id="onlyNeed"> المحتاج طلب فقط</label>
+  <button id="orderBtn">قائمة الطلب</button>
+</div>
+
+<div class="wrap"><table>
+  <thead><tr><th>اسم الصنف</th><th>الوحدة</th><th>الرصيد الحالي</th><th>حد إعادة الطلب</th><th>سعر الوحدة</th><th>قيمة المخزون</th><th>الحالة</th><th>الكمية المطلوبة</th><th>جرد البضاعة</th><th>حركة (وارد / صرف)</th><th class="adm-only"></th></tr></thead>
+  <tbody id="rows"></tbody>
+  <tfoot><tr><td colspan="5" class="tot">الإجمالي</td><td class="tot" id="fTotal">0</td><td colspan="5"></td></tr></tfoot>
+</table></div>
+
+<div id="order">
+  <textarea id="orderTxt" readonly></textarea>
+  <div class="bar" style="margin:8px 0 0"><button class="primary" id="copyBtn">نسخ القائمة</button></div>
+</div>
+
+<h2 style="margin-top:22px">سجل العمليات</h2>
+<div class="bar"><input id="lq" type="search" placeholder="ابحث بالصنف أو الموظف أو المستلم" aria-label="بحث في السجل"></div>
+<div class="wrap"><table style="min-width:780px">
+  <thead><tr><th>التاريخ والوقت</th><th>العملية</th><th>الصنف</th><th>الكمية / التفاصيل</th><th>المستلم</th><th>الموظف</th><th></th></tr></thead>
+  <tbody id="logRows"></tbody>
+</table></div>
+
+<section class="adm-only" style="margin-top:22px">
+  <h2>الموظفين</h2>
+  <div class="add">
+    <input class="nm" id="uName" placeholder="اسم الموظف">
+    <input id="uEmail" type="email" dir="ltr" placeholder="الإيميل" style="width:190px">
+    <input id="uPass" type="text" dir="ltr" placeholder="باسورد (6 على الأقل)" autocomplete="off" style="width:170px">
+    <select id="uRole"><option value="employee">موظف</option><option value="admin">مدير</option></select>
+    <button class="primary" id="uBtn">إضافة موظف</button>
+  </div>
+  <div class="wrap"><table style="min-width:520px"><thead><tr><th>الاسم</th><th>الإيميل</th><th>الصلاحية</th><th>الحالة</th><th></th></tr></thead><tbody id="uRows"></tbody></table></div>
+</section>
+</main>
+<div id="toast" role="status"></div>
+
+<script type="module">
+import { initializeApp, deleteApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
+import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut, createUserWithEmailAndPassword, sendPasswordResetEmail } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+import { getFirestore, collection, doc, getDoc, setDoc, updateDoc, deleteDoc, writeBatch, onSnapshot, query, orderBy, limit, increment } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+
+// ====== بيانات الاتصال بـ Firebase (بتتحط هنا) ======
+const CFG = {apiKey:"PASTE_API_KEY", authDomain:"PASTE_AUTH_DOMAIN", projectId:"PASTE_PROJECT_ID", appId:"PASTE_APP_ID"};
+// ====================================================
+
+const $=id=>document.getElementById(id);
+const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
+const fmt=n=>Number(n).toLocaleString('en-US',{maximumFractionDigits:3});
+const two=n=>('0'+n).slice(-2);
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+two(d.getMonth()+1)+'-'+two(d.getDate())};
+const fmtDate=s=>String(s||'').split('-').reverse().join('/');
+let toastT;const toast=m=>{$('toast').textContent=m;clearTimeout(toastT);toastT=setTimeout(()=>{$('toast').textContent=''},4500)};
+const fail=e=>toast(e&&e.code==='permission-denied'?'ملكش صلاحية على العملية دي':'مقدرتش أحفظ، اتأكد من النت وجرب تاني');
+const view=n=>{['vSetup','vAuth','vApp'].forEach(k=>$(k).hidden=k!==n)};
+
+if(CFG.apiKey.startsWith('PASTE')){view('vSetup')}
+else{
+
+const app=initializeApp(CFG),auth=getAuth(app),db=getFirestore(app);
+let me=null,profile=null,items=[],log=[],staff=[],LC={},subs=[],busy=false,authMode='login',pending=false;
+const isAdmin=()=>profile&&profile.role==='admin';
+
+/* ---------- الدخول ---------- */
+const authErr=e=>({'auth/invalid-credential':'الإيميل أو الباسورد غلط','auth/wrong-password':'الإيميل أو الباسورد غلط','auth/user-not-found':'الإيميل أو الباسورد غلط','auth/email-already-in-use':'الإيميل ده مستخدم بالفعل','auth/weak-password':'الباسورد ضعيف (6 حروف على الأقل)','auth/invalid-email':'الإيميل مش مظبوط','auth/too-many-requests':'محاولات كتير، استنى شوية وجرب','auth/network-request-failed':'مفيش نت'}[e&&e.code]||'حصلت مشكلة، جرب تاني');
+function renderAuth(){
+  const m=authMode;
+  $('aTitle').textContent=m==='first'?'إنشاء حساب المدير':(m==='blocked'?'الحساب غير مفعّل':'تسجيل الدخول');
+  $('aMsg').textContent=m==='first'?'ده أول تشغيل. اعمل حساب المدير، ومنه هتضيف باقي الموظفين.':(m==='blocked'?'حسابك موقوف أو مش مسجل في البرنامج. كلّم المدير.':'اكتب الإيميل والباسورد.');
+  $('aName').hidden=m!=='first';
+  $('aEmail').hidden=$('aPass').hidden=$('aBtn').hidden=m==='blocked';
+  $('aBtn').textContent=m==='first'?'إنشاء الحساب':'دخول';
+  $('aForgot').hidden=m!=='login';$('aOut').hidden=m!=='blocked';
+  $('aPass').autocomplete=m==='first'?'new-password':'current-password';
+}
+async function showAuth(){
+  let done=false;try{done=(await getDoc(doc(db,'config','setup'))).exists()}catch(e){}
+  authMode=done?'login':'first';renderAuth();view('vAuth');
+}
+$('aBtn').onclick=async()=>{
+  const email=$('aEmail').value.trim(),pass=$('aPass').value;
+  if(!email||!pass){$('aMsg').textContent='اكتب الإيميل والباسورد';return}
+  $('aBtn').disabled=true;
+  try{
+    if(authMode==='first'){
+      const name=$('aName').value.trim();
+      if(!name){$('aMsg').textContent='اكتب اسمك';return}
+      busy=true;
+      const c=await createUserWithEmailAndPassword(auth,email,pass);
+      await setDoc(doc(db,'users',c.user.uid),{name,email,role:'admin',active:true,ts:Date.now()});
+      await setDoc(doc(db,'config','setup'),{done:true,ts:Date.now()});
+      busy=false;await boot(c.user);
+    }else{await signInWithEmailAndPassword(auth,email,pass)}
+  }catch(e){busy=false;$('aMsg').textContent=authErr(e)}
+  finally{$('aBtn').disabled=false}
+};
+$('aPass').addEventListener('keydown',e=>{if(e.key==='Enter')$('aBtn').click()});
+$('aForgot').onclick=async()=>{
+  const email=$('aEmail').value.trim();
+  if(!email){$('aMsg').textContent='اكتب الإيميل الأول';return}
+  try{await sendPasswordResetEmail(auth,email);$('aMsg').textContent='ابعتنا لك رابط تغيير الباسورد على الإيميل'}catch(e){$('aMsg').textContent=authErr(e)}
+};
+const logout=()=>signOut(auth);
+$('outBtn').onclick=logout;$('aOut').onclick=logout;
+
+onAuthStateChanged(auth,async u=>{
+  if(busy)return;
+  stop();
+  if(!u){await showAuth();return}
+  await boot(u);
+});
+async function boot(u){
+  try{
+    const s=await getDoc(doc(db,'users',u.uid));
+    if(!s.exists()||s.data().active!==true){authMode='blocked';renderAuth();view('vAuth');return}
+    me=u;profile=s.data();start();
+  }catch(e){authMode='login';renderAuth();view('vAuth');$('aMsg').textContent='مقدرتش أوصل للبيانات. اتأكد من النت وقواعد الأمان.'}
+}
+function stop(){subs.forEach(f=>f());subs=[];items=[];log=[];staff=[]}
+function start(){
+  document.body.className=isAdmin()?'adm':'';
+  $('whoName').textContent='الموظف: '+profile.name+' ('+(isAdmin()?'مدير':'موظف')+')';
+  view('vApp');
+  subs.push(onSnapshot(collection(db,'items'),s=>{
+    items=s.docs.map(d=>({...d.data(),id:d.id})).sort((a,b)=>(a.ord||0)-(b.ord||0));render();
+  },e=>fail(e)));
+  subs.push(onSnapshot(query(collection(db,'log'),orderBy('ts','desc'),limit(300)),s=>{
+    log=s.docs.map(d=>({...d.data(),id:d.id}));LC={};
+    log.forEach(l=>{if(l.type==='جرد'&&l.itemId&&(!LC[l.itemId]||l.ts>LC[l.itemId].ts))LC[l.itemId]=l});
+    renderRows();renderLog();
+  },e=>fail(e)));
+  if(isAdmin())subs.push(onSnapshot(collection(db,'users'),s=>{staff=s.docs.map(d=>({...d.data(),id:d.id})).sort((a,b)=>(a.ts||0)-(b.ts||0));renderStaff()},e=>fail(e)));
+}
+
+/* ---------- العمليات (كل عملية دفعة واحدة مع تعديل الرصيد) ---------- */
+async function op(type,it,x,delta,extra){
+  const b=writeBatch(db),o={ts:Date.now(),date:today(),type,uid:me.uid,emp:profile.name,itemId:it.id||null,name:it.name||'',unit:it.unit||'',delta:delta||0};
+  Object.keys(x||{}).forEach(k=>{if(x[k]!==undefined)o[k]=x[k]});
+  b.set(doc(collection(db,'log')),o);
+  if(delta&&it.id)b.update(doc(db,'items',it.id),{cur:increment(delta)});
+  if(extra)extra(b);
+  try{await b.commit();return true}catch(e){fail(e);return false}
+}
+
+/* ---------- الجدول ---------- */
+function summary(){
+  let tot=0,nn=0;items.forEach(i=>{tot+=i.cur*i.price;if(i.cur<=i.min)nn++});
+  $('sCount').textContent=items.length;$('sNeed').textContent=nn;$('sTotal').textContent=fmt(tot);$('fTotal').textContent=fmt(tot);
+}
+function fillSel(){
+  const s=$('iItem'),cur=s.value;s.textContent='';
+  const o0=el('option',null,'اختر الصنف');o0.value='';s.appendChild(o0);
+  items.forEach(i=>{const o=el('option',null,i.name+' (الرصيد '+fmt(i.cur)+' '+i.unit+')');o.value=i.id;s.appendChild(o)});
+  s.value=cur;
+}
+const need=i=>i.cur<=i.min?Math.max(0,i.min*2-i.cur):0;
+async function edit(it,f,v,label){
+  const old=it[f];if(old===v)return;
+  try{await updateDoc(doc(db,'items',it.id),{[f]:v})}catch(e){fail(e);return}
+  await op('تعديل',{id:it.id,name:f==='name'?v:it.name,unit:f==='unit'?v:it.unit},{note:label+': '+old+' ← '+v});
+}
+function edText(it,f,label,cls){const i=el('input',cls);i.value=it[f];i.setAttribute('aria-label',label);i.onchange=()=>edit(it,f,i.value.trim()||it[f],label);return i}
+function edNum(it,f,label,fn){
+  const i=el('input');i.type='number';i.min='0';i.step='any';i.inputMode='decimal';i.value=it[f];i.setAttribute('aria-label',label);
+  i.onchange=()=>{const v=parseFloat(i.value);if(isNaN(v)||v<0){i.value=it[f];return}fn?fn(v):edit(it,f,v,label)};return i;
+}
+function row(it){
+  const c=it.cur,tr=el('tr'),adm=isAdmin();
+  const td=(n,cls)=>{const t=el('td',cls);if(n)t.appendChild(n);tr.appendChild(t);return t};
+  td(adm?edText(it,'name','الاسم','t'):el('span',null,it.name));
+  td(adm?edText(it,'unit','الوحدة','u'):el('span',null,it.unit));
+  td(adm?edNum(it,'cur','الرصيد',v=>{const d=Math.round((v-c)*1000)/1000;if(d)op('تعديل رصيد',it,{note:'الرصيد: '+fmt(c)+' ← '+fmt(v)},d)}):el('span',null,fmt(c)));
+  td(adm?edNum(it,'min','حد الطلب'):el('span',null,fmt(it.min)));
+  td(adm?edNum(it,'price','السعر'):el('span',null,fmt(it.price)));
+  td(el('span',null,fmt(c*it.price)));
+  const low=c<=it.min;
+  td(el('span','badge '+(low?'bad':'ok'),low?'اطلب':'تمام'));
+  td(el('span',null,fmt(need(it))));
+  // جرد
+  const cw=el('div'),cc=el('div','cnt'),ci=el('input');
+  ci.type='number';ci.min='0';ci.step='any';ci.inputMode='decimal';ci.placeholder='الفعلي';ci.setAttribute('aria-label','الكمية الفعلية بالجرد');
+  const cb=el('button',null,'جرد');
+  cb.onclick=async()=>{
+    const v=parseFloat(ci.value);if(isNaN(v)||v<0){toast('اكتب الكمية اللي عديتها فعلاً');return}
+    const d=Math.round((v-it.cur)*1000)/1000;
+    if(await op('جرد',it,{qty:v,expected:it.cur,diff:d,note:'الجرد الفعلي '+fmt(v)+'، الرصيد بالنظام '+fmt(it.cur)+'، الفرق '+(d>0?'+':'')+fmt(d)},0)){ci.value='';toast(d===0?'الجرد مطابق للرصيد':'تم تسجيل الجرد، الفرق '+(d>0?'+':'')+fmt(d)+' '+it.unit)}
+  };
+  cc.appendChild(ci);cc.appendChild(cb);cw.appendChild(cc);
+  const lc=LC[it.id];
+  if(lc){
+    const ld=el('div','lc','آخر جرد '+fmtDate(lc.date)+': '+fmt(lc.qty)+(lc.diff?' (فرق '+(lc.diff>0?'+':'')+fmt(lc.diff)+')'+(lc.settled?' ✓ تمت التسوية':''):' (مطابق)'));
+    if(lc.diff&&!lc.settled&&adm){
+      const sb=el('button',null,'تسوية الفرق');let armed=false,tm;
+      sb.onclick=async()=>{
+        if(!armed){armed=true;sb.textContent='تأكيد التسوية';tm=setTimeout(()=>{armed=false;sb.textContent='تسوية الفرق'},3000);return}
+        clearTimeout(tm);
+        if(await op('تسوية جرد',it,{note:'تسوية فرق الجرد '+(lc.diff>0?'+':'')+fmt(lc.diff)},lc.diff,b=>b.update(doc(db,'log',lc.id),{settled:true})))toast('تمت تسوية الرصيد لـ '+it.name);
+      };ld.appendChild(sb);
+    }
+    cw.appendChild(ld);
+  }
+  td(cw);
+  // وارد / صرف
+  const mv=el('div','mv'),q=el('input');q.type='number';q.min='0';q.step='any';q.inputMode='decimal';q.value=1;q.setAttribute('aria-label','الكمية');
+  const bi=el('button','in','وارد+'),bo=el('button','out','صرف');
+  bi.onclick=async()=>{
+    const n=parseFloat(q.value)||0;if(n<=0){toast('اكتب كمية أكبر من صفر');return}
+    if(await op('وارد',it,{qty:n},n))toast('تم وارد '+fmt(n)+' '+it.unit+' لـ '+it.name);
+  };
+  bo.onclick=()=>{$('iItem').value=it.id;$('iQty').value=q.value;$('iTo').focus();$('iItem').scrollIntoView({block:'center'})};
+  mv.appendChild(q);mv.appendChild(bi);mv.appendChild(bo);td(mv);
+  const del=el('button',null,'حذف');let armed=false,t;
+  del.onclick=async()=>{
+    if(!armed){armed=true;del.textContent='تأكيد الحذف';t=setTimeout(()=>{armed=false;del.textContent='حذف'},3000);return}
+    clearTimeout(t);
+    try{await deleteDoc(doc(db,'items',it.id))}catch(e){fail(e);return}
+    await op('حذف صنف',{name:it.name,unit:it.unit},{});toast('تم حذف '+it.name);
+  };
+  td(del,'adm-only');
+  return tr;
+}
+const SEED=[["سكر","كيلو",15,20,28],["لبن بودره","كيلو",35,30,20],["شوكولاته","كيلو",35,30,25],["نسكافيه","كيلو",30,30,20],["شيبسي","كرتونة",30,28,20],["ايس كوفي","كرتونة",1,3,55],["بيبسي","كرتونة",6,3,22]];
+function renderRows(){
+  const a=document.activeElement;
+  if(a&&a.tagName==='INPUT'&&$('rows').contains(a)){pending=true;return}
+  pending=false;
+  const tb=$('rows');tb.textContent='';
+  const term=$('q').value.trim(),only=$('onlyNeed').checked;let n=0;
+  items.forEach(it=>{if(term&&it.name.indexOf(term)<0)return;if(only&&it.cur>it.min)return;tb.appendChild(row(it));n++});
+  if(!n){
+    const tr=el('tr'),td=el('td','empty',items.length?'مفيش أصناف مطابقة للبحث.':(isAdmin()?'مفيش أصناف لسه. أضف صنف من الأعلى أو ضيف أصنافك الجاهزة.':'مفيش أصناف لسه.'));td.colSpan=11;
+    if(!items.length&&isAdmin()){
+      const b=el('button','primary','إضافة الأصناف السبعة');b.style.marginInlineStart='10px';
+      b.onclick=async()=>{b.disabled=true;const w=writeBatch(db);SEED.forEach((r,i)=>w.set(doc(collection(db,'items')),{name:r[0],unit:r[1],cur:r[2],min:r[3],price:r[4],ord:i+1}));try{await w.commit()}catch(e){fail(e);b.disabled=false}};
+      td.appendChild(b);
+    }
+    tr.appendChild(td);tb.appendChild(tr);
+  }
+}
+$('rows').addEventListener('focusout',()=>setTimeout(()=>{if(pending)renderRows()},0));
+function render(){summary();fillSel();renderRows()}
+
+/* ---------- السجل ---------- */
+function renderLog(){
+  const tb=$('logRows');tb.textContent='';
+  const term=$('lq').value.trim();
+  const list=log.filter(l=>!term||[l.to,l.name,l.type,l.emp].join(' ').indexOf(term)>=0);
+  if(!list.length){const r=el('tr'),c=el('td','empty','لسه مفيش عمليات مسجلة.');c.colSpan=7;r.appendChild(c);tb.appendChild(r);return}
+  list.forEach(l=>{
+    const tr=el('tr'),d0=new Date(l.ts);
+    [fmtDate(l.date)+' '+two(d0.getHours())+':'+two(d0.getMinutes()),l.type+(l.cancelled?' (ملغي)':''),l.name,l.note||(l.qty!=null?fmt(l.qty)+' '+l.unit:''),l.to||'',l.emp||'-'].forEach(t=>tr.appendChild(el('td',null,t)));
+    if(l.cancelled)tr.style.opacity='.5';
+    const td=el('td');
+    if(l.type==='صرف'&&!l.cancelled){
+      const b=el('button',null,'إلغاء الصرف');let armed=false,tm;
+      b.onclick=async()=>{
+        if(!armed){armed=true;b.textContent='تأكيد الإلغاء';tm=setTimeout(()=>{armed=false;b.textContent='إلغاء الصرف'},3000);return}
+        clearTimeout(tm);
+        const it=items.find(x=>x.id===l.itemId);
+        if(!it){toast('الصنف ده اتحذف');return}
+        if(await op('إلغاء صرف',it,{note:'إلغاء صرف '+fmt(l.qty)+' '+l.unit+' بتاريخ '+fmtDate(l.date)},l.qty,w=>w.update(doc(db,'log',l.id),{cancelled:true})))toast('تم إلغاء الصرف ورجعت الكمية للرصيد');
+      };td.appendChild(b);
+    }
+    tr.appendChild(td);tb.appendChild(tr);
+  });
+}
+$('q').oninput=renderRows;$('onlyNeed').onchange=renderRows;$('lq').oninput=renderLog;
+
+/* ---------- إضافة صنف وصرف وقائمة الطلب ---------- */
+$('aiBtn').onclick=async()=>{
+  const name=$('aiName').value.trim();if(!name){toast('اكتب اسم الصنف الأول');return}
+  const ref=doc(collection(db,'items')),n=x=>parseFloat($(x).value)||0;
+  const rec={name,unit:$('aiUnit').value.trim()||'قطعة',cur:n('aiCur'),min:n('aiMin'),price:n('aiPrice'),ord:Date.now()};
+  const b=writeBatch(db);b.set(ref,rec);
+  b.set(doc(collection(db,'log')),{ts:Date.now(),date:today(),type:'إضافة صنف',uid:me.uid,emp:profile.name,itemId:ref.id,name:rec.name,unit:rec.unit,delta:0,qty:rec.cur,note:'رصيد افتتاحي '+fmt(rec.cur)});
+  try{await b.commit()}catch(e){fail(e);return}
+  ['aiName','aiUnit','aiCur','aiMin','aiPrice'].forEach(k=>$(k).value='');toast('تمت إضافة '+name);
+};
+$('iDate').value=today();
+$('iBtn').onclick=async()=>{
+  const it=items.find(x=>x.id===$('iItem').value),qty=parseFloat($('iQty').value)||0,to=$('iTo').value.trim(),d=$('iDate').value;
+  if(!it){toast('اختر الصنف');return}
+  if(qty<=0){toast('اكتب كمية أكبر من صفر');return}
+  if(!d){toast('اختر تاريخ الصرف');return}
+  if(!to){toast('اكتب اسم المستلم');return}
+  if(qty>it.cur){toast('الكمية أكبر من رصيد '+it.name+' ('+fmt(it.cur)+')');return}
+  if(await op('صرف',it,{date:d,to,qty},-qty)){$('iQty').value='';$('iTo').value='';toast('تم صرف '+fmt(qty)+' '+it.unit+' من '+it.name+' إلى '+to)}
+};
+$('orderBtn').onclick=()=>{
+  const box=$('order');if(box.style.display==='block'){box.style.display='none';return}
+  const lines=items.filter(i=>need(i)>0).map(i=>'- '+i.name+': '+fmt(need(i))+' '+i.unit);
+  $('orderTxt').value=lines.length?'طلبية '+new Date().toLocaleDateString('ar-EG')+'\n'+lines.join('\n'):'مفيش أصناف محتاجة طلب دلوقتي.';
+  box.style.display='block';
+};
+$('copyBtn').onclick=()=>{
+  const ta=$('orderTxt');ta.select();
+  try{navigator.clipboard&&navigator.clipboard.writeText?navigator.clipboard.writeText(ta.value).then(()=>toast('تم النسخ'),()=>toast('حدد النص وانسخه يدوي')):toast(document.execCommand('copy')?'تم النسخ':'حدد النص وانسخه يدوي')}catch(e){toast('حدد النص وانسخه يدوي')}
+};
+
+/* ---------- الموظفين (للمدير) ---------- */
+function renderStaff(){
+  const tb=$('uRows');tb.textContent='';
+  staff.forEach(u=>{
+    const tr=el('tr');
+    [u.name,u.email,u.role==='admin'?'مدير':'موظف',u.active?'مفعّل':'موقوف'].forEach(t=>tr.appendChild(el('td',null,t)));
+    const td=el('td');
+    if(u.id!==me.uid){
+      const t=el('button',null,u.active?'إيقاف':'تفعيل');
+      t.onclick=async()=>{try{await updateDoc(doc(db,'users',u.id),{active:!u.active});toast((u.active?'تم إيقاف ':'تم تفعيل ')+u.name)}catch(e){fail(e)}};
+      td.appendChild(t);
+    }
+    const r=el('button',null,'رابط تغيير الباسورد');r.style.marginInlineStart='6px';
+    r.onclick=async()=>{try{await sendPasswordResetEmail(auth,u.email);toast('ابعتنا الرابط على إيميل '+u.name)}catch(e){toast(authErr(e))}};
+    td.appendChild(r);tr.appendChild(td);tb.appendChild(tr);
+  });
+}
+$('uBtn').onclick=async()=>{
+  const name=$('uName').value.trim(),email=$('uEmail').value.trim(),pass=$('uPass').value,role=$('uRole').value;
+  if(!name||!email){toast('اكتب الاسم والإيميل');return}
+  if(pass.length<6){toast('الباسورد 6 حروف على الأقل');return}
+  $('uBtn').disabled=true;
+  const sec=initializeApp(CFG,'sec'+Date.now());
+  try{
+    const c=await createUserWithEmailAndPassword(getAuth(sec),email,pass);
+    await setDoc(doc(db,'users',c.user.uid),{name,email,role,active:true,ts:Date.now()});
+    await op('إضافة موظف',{name:'',unit:''},{note:name+(role==='admin'?' (مدير)':'')});
+    ['uName','uEmail','uPass'].forEach(k=>$(k).value='');toast('تمت إضافة '+name+'. ابعتله الإيميل والباسورد واللينك.');
+  }catch(e){toast(e&&e.code&&e.code.startsWith('auth/')?authErr(e):'مقدرتش أضيف الموظف')}
+  finally{try{await signOut(getAuth(sec))}catch(e){}deleteApp(sec);$('uBtn').disabled=false}
+};
+}
+</script>
+</body>
+</html>
